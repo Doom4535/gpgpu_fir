@@ -40,4 +40,4 @@ set(CMAKE_CUDA_FLAGS "${CUDA_NVCC_FLAGS} ${CUDA_GENCODE}" )
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-add_subdirectory(src)
+add_subdirectory(cuda)
