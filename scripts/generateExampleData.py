@@ -1,7 +1,6 @@
 from samples import *
 import numpy as np 
 from scipy import signal
-import scipy
 
 def print_filter(taps, fc):
 	numtaps = len(taps)
@@ -36,10 +35,10 @@ if __name__ == '__main__':
 	fftLen = 1024
 	freqScale = 1e3
 
-	write_sample_file(".", "noise.cap", noise, scipy.float32)
+	write_sample_file(".", "noise.cap", noise, np.float32)
 	fft_plot(noise, fs, "noise", fftLen, freqScale)
 
 	y = signal.lfilter(taps, [1.0], noise)
 
-	write_sample_file(".", "filtered.cap", y, scipy.float32)
+	write_sample_file(".", "filtered.cap", y, np.float32)
 	fft_plot(y, fs, "filtered", fftLen, freqScale)

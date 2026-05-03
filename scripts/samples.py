@@ -2,16 +2,17 @@ import numpy as np
 import scipy, os
 import matplotlib as mpl 
 import matplotlib.pyplot as plt 
+import argparse
 
-def read_sample_file(path, filename, basetype=scipy.float32):
+def read_sample_file(path, filename, basetype=np.float32):
 	cwd = os.path.dirname(os.path.realpath(__file__))
 	os.chdir(path)
-	packed_samples = scipy.fromfile(open(filename), dtype=basetype)
+	packed_samples = np.fromfile(open(filename), dtype=basetype)
 	y = packed_samples[::2] + 1j*packed_samples[1::2];
 	os.chdir(cwd)
 	return y
 
-def write_sample_file(path, filename, samples, basetype=scipy.float32):
+def write_sample_file(path, filename, samples, basetype=np.float32):
 	cwd = os.path.dirname(os.path.realpath(__file__))
 	os.chdir(path)
 	y = [None]*len(samples)*2
@@ -44,8 +45,8 @@ def fft_plot(y, Fs, filename, fftLen=0, freqScale = 1e3):
 
 	ax2 = fig.add_subplot(312)
 	ax2.plot(t,y.imag)
-	ax1.set_xlabel('Time')
-	ax1.set_ylabel('Amplitude (Imag)')
+	ax2.set_xlabel('Time')
+	ax2.set_ylabel('Amplitude (Imag)')
 
 	ax3 = fig.add_subplot(313)
 	ax3.plot(frq, Y, 'r')
@@ -58,8 +59,14 @@ if __name__ == '__main__':
 	fs = 200e3 # for plotting
 	fftLen = 1024
 	freqScale = 1e3
-	y = read_sample_file('.','cpuout.cap')
-	fft_plot(y, fs, "cpuout", fftLen, freqScale)
 
-	y = read_sample_file('.','cudaout.cap')
-	fft_plot(y, fs, "cudaout", fftLen, freqScale)
+	# Get the input files
+	parser = argparse.ArgumentParser()
+	parser.add_argument('--captures', nargs='+', required=True, help='List of output files to process')
+	args = parser.parse_args()
+
+	# Loop through all specified files and process them
+	for file in args.captures:
+		print(f"Processing {file}")
+		y = read_sample_file('.', file)
+		fft_plot(y, fs, file, fftLen, freqScale)

@@ -1,8 +1,14 @@
 from samples import *
+import argparse
 
 if __name__ == '__main__':
-	vector = read_sample_file('.', 'cpuout.cap')
-	test = read_sample_file('.','cudaout.cap')
+	parser = argparse.ArgumentParser()
+	parser.add_argument('inputA', help='The first file to compare')
+	parser.add_argument('inputB', help='The second file to compare')
+	args = parser.parse_args()
+
+	vector = read_sample_file('.', args.inputA)
+	test = read_sample_file('.', args.inputB)
 
 	error = 0;
 
