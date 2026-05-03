@@ -8,12 +8,6 @@ use byteorder::{ReadBytesExt, WriteBytesExt, LittleEndian};
 use std::f32;
 use cubecl::prelude::*;
 
-// block width must be wider than number of taps
-// TODO: Better to replace with #[comptime] so not constant globals
-const MAX_BLOCK_WIDTH:  usize = 1024;
-const MAX_N_TAPS:       usize = 100;
-const MAX_SHARED_WIDTH: usize = MAX_N_TAPS + MAX_BLOCK_WIDTH - 1;
-
 //#[cube]
 //#[cube(launch)]
 #[cube(launch_unchecked)]
@@ -24,57 +18,6 @@ pub fn real_fir(taps: &Array<f32>, input: &Array<f32>, output: &mut Array<f32>) 
         // Unable to run with empty inputs
         terminate!();
     }
-    if taps.len() > MAX_N_TAPS {
-        // We have exceeded the provisioned size limits
-        terminate!();
-    }
-
-    // Shared memory
-    let shared_width = input.len() + taps.len() - 1;
-    let mut inputShared = SharedMemory::<f32>::new(MAX_SHARED_WIDTH);
-    let mut sharedTaps = SharedMemory::<f32>::new(MAX_N_TAPS);
-    sync_cube(); // Why is this needed here for CPU kernel?
-
-    // Load input data into the shared block memory tile
-    //// Copy in the aligned data
-    if (ABSOLUTE_POS_X as usize) < input.len() {
-        inputShared[UNIT_POS_X as usize] = input[ABSOLUTE_POS_X as usize];
-    }
-
-    //// Copy in next tap number of elements
-    if (UNIT_POS_X as usize) < taps.len() {
-        let global_base = (ABSOLUTE_POS_X + CUBE_DIM_X) as usize;
-        let local_base = (UNIT_POS_X + CUBE_DIM_X) as usize;
-        // This loop is for low thread systems, where blocksize may be less
-        // than the number of taps
-        let load_count = taps.len().div_ceil(CUBE_DIM_X as usize);
-        //#[unroll]
-        for i in 0..load_count {
-            let global_idx = global_base + i * (CUBE_DIM_X as usize);
-            let local_idx = local_base + i * (CUBE_DIM_X as usize);
-            if global_idx < shared_width {
-                // Load tail data (one cube beyond)
-                inputShared[local_idx] = input[global_idx];
-            }
-        }
-    }
-
-    // Copy taps into shared memory
-    if (UNIT_POS_X as usize) < taps.len() {
-        let base = UNIT_POS_X as usize;
-        // This loop is for low thread systems, where blocksize may be less
-        // than the number of taps
-        let load_count = taps.len().div_ceil(CUBE_DIM_X as usize);
-        //#[unroll]
-        for i in 0..load_count {
-            let idx = base + i * (CUBE_DIM_X as usize);
-            if idx < taps.len() {
-                sharedTaps[idx] = taps[idx];
-            }
-        }
-    }
-
-    sync_cube();
 
     if (ABSOLUTE_POS_X as usize) < input.len() {
         //float2 acc = make_float2(0.f,0.f) // CUDA make a complex number
@@ -84,9 +27,9 @@ pub fn real_fir(taps: &Array<f32>, input: &Array<f32>, output: &mut Array<f32>) 
         // instead of looking backwards
         //#[unroll]
         for j in 0..taps.len() {
-            //acc.x += inputShared[UNIT_POS_X+j].x*sharedTaps[j];
-            //acc.y += inputShared[UNIT_POS_X+j].x*sharedTaps[j];
-            acc += inputShared[UNIT_POS_X as usize +j]*sharedTaps[j];
+            //acc.x += inputShared[ABSOLUTE_POS_X+j].x*sharedTaps[j];
+            //acc.y += inputShared[ABSOLUTE_POS_X+j].x*sharedTaps[j];
+            acc += input[ABSOLUTE_POS_X as usize +j]*taps[j];
         }
         output[ABSOLUTE_POS_X as usize] = acc;
     }
@@ -104,7 +47,7 @@ fn launch<R: Runtime>(device: &R::Device, input: &[f32]) -> Vec<f32> {
     let backend_max_cubes = R::max_cube_count();
     println!("The backend has a max of {:?} cubes per call", backend_max_cubes);
     let max_workload_cubes = backend_max_cubes.0; // Not sure if we can exploit 3d to do more
-    let cube_dim = if cube_target.num_elems() > MAX_BLOCK_WIDTH as u32 {MAX_BLOCK_WIDTH as u32} else {cube_target.num_elems()};
+    let cube_dim = cube_target.num_elems();
     let mut cube_count = input.len().div_ceil(cube_dim as usize);
     // Batch for backends that don't support as many elements per call (wgpu)
     let num_batches = cube_count.div_ceil(max_workload_cubes as usize);
