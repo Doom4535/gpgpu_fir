@@ -51,3 +51,12 @@ build/bin/main noise.cap cpuout.cap cudaout.cap
 python3 scripts/samples.py
 python3 scripts/testout.py
 ```
+
+# Build environment for Guix System
+```
+guix shell --container --emulate-fhs --network nss-certs cmake make gcc-toolchain:{out,static} cuda-nvcc cuda-cudart cuda-nvrtc cuda-cccl cuda-dev rust:{out,cargo,tools} bat vim helix git ripgrep tree coreutils less ncurses which xz python python-numpy python-scipy python-matplotlib
+
+export CC=$(which gcc)
+export LD_LIBRARY_PATH=/lib
+export TERM=xterm
+```
