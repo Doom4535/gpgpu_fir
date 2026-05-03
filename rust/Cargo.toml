@@ -1,0 +1,28 @@
+[package]
+name = "cubecl_fir"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+#bytemuck = "1.25.0"
+byteorder = "1.5.0"
+clap = { version = "4.6.0", features = ["derive"] }
+#cubecl = { version = "0.10.0-pre.3", features = ["cpu"] }
+cubecl = { version = "0.10.0-pre.3" }
+#cubecl = { version = "0.10.0-pre.3", features = ["cpu", "cuda", "wgpu-spirv"] }
+#cubecl = { version = "0.10.0-pre.3", features = ["cpu", "cuda", "hip", "wgpu-spirv"] }
+#cubecl = { version = "0.10.0-pre.3", features = ["cpu", "cuda", "hip", "hip-rocwmma", "wgpu-spirv"] }
+#cubecl = { version = "0.10.0-pre.3", features = ["cpu", "cuda", "cuda-ptx-wmma", "hip", "hip-rocwmma", "wgpu", "wgpu-msl", "wgpu-spirv"] }
+#half = { version = "2.7.1", features = [ "alloc", "num-traits", "serde", ], default-features = false }
+itertools = "0.14.0"
+
+[features]
+default = ["cpu", "cuda", "wgpu-spirv"]
+cpu = ["cubecl/cpu"]
+cuda = ["cubecl/cuda"]
+hip = ["cubecl/hip"]
+wgpu = ["cubecl/wgpu"]
+wgpu-spirv = ["cubecl/wgpu-spirv"]
+
+[dev-dependencies]
+criterion = { version = "0.8.2", features = ["html_reports"] }
